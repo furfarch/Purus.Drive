@@ -14,9 +14,15 @@ enum ChecklistTemplates {
     }
 
     /// "section|title" -> subsection header (nil when it repeats the section name) and template position.
+    /// Second truck template: Antrittskontrolle from the LKW Lernhilfe (Reader).
+    static func antrittskontrolleItems() -> [ChecklistItem] {
+        antrittskontrolle().map { ChecklistItem(section: $0.section, title: $0.title, state: .notSelected, note: $0.note) }
+    }
+
     static func layout(for type: VehicleType) -> [String: (subsection: String?, index: Int)] {
         var map: [String: (subsection: String?, index: Int)] = [:]
-        for (i, e) in entries(for: type).enumerated() where map[layoutKey(e.section, e.title)] == nil {
+        let all = entries(for: type) + (type == .truck ? antrittskontrolle() : [])
+        for (i, e) in all.enumerated() where map[layoutKey(e.section, e.title)] == nil {
             map[layoutKey(e.section, e.title)] = (e.subsection == e.section ? nil : e.subsection, i)
         }
         return map
@@ -181,6 +187,54 @@ enum ChecklistTemplates {
             "Hilfsmittel zur Enteisung (Eiskratzer, Enteisungsspray)",
             "Decke",
             "Fahrzeug und Planen von Schnee und Eis befreit",
+        ])
+        return items
+    }
+
+    private static func antrittskontrolle() -> [Entry] {
+        var items: [Entry] = []
+        items += subsection("FAHRTSCHREIBER", "FAHRTSCHREIBER", [
+            "Ausfüllen des Einlageblattes und im Gerät einsetzen => Arbeitszeit einstellen",
+            "Einlageblätter der letzten 28 Tage mitführen",
+            "Genügend Reserve-Einlageblätter mitführen (Digitaler Fahrtenschreiber: 1 Papier-Ersatzrolle)",
+        ])
+        items += subsection("RUNDGANG UM DEN LASTWAGEN", "RUNDGANG UM DEN LASTWAGEN", [
+            "Kontrolle Kabine und Aufbau (keine Beschädigungen der Carrosserie / Fenster und Spiegel / Sauberkeit)",
+            "Kontrolle unter dem Fahrzeug (kein Oel / Wasser oder Fremdkörper am Boden)",
+            "Kontrolle Flüssigkeiten (Bordcomputer) (Oel / Kühlerwasser / Scheibenwischwasser / Batteriesäure / Dieseloel / Ad-Blue)",
+            "Kontrolle Keilriemen (Spannung)",
+            "Kontrolle Sicherungen (Defekt)",
+            "Kontrolle der Beleuchtung (Beschädigung, Sauberkeit und Funktion aller Leuchten)",
+            "Kontrolle aller Rückstrahler (Beschädigung und Sauberkeit)",
+            "Kontrolle Bereifung (Luftdruck / Profil / Steine, auch Zwillingsrad / Beschädigungen / Sitz der Radmuttern)",
+            "Kontrolle in den Wintermonaten (kein Schnee oder Eis auf dem Lastwagen)",
+            "Kontrolle Ladung (richtige Ladung / Ladungsverteilung (20%/25%) / Ladungssicherung (50%/80%/100%))",
+            "Kontrolle Heizung / Klimaanlage / Standheizung (Funktion)",
+        ])
+        items += subsection("SICHERHEITSAUSRÜSTUNG UND BORDWERKZEUG", "SICHERHEITSAUSRÜSTUNG UND BORDWERKZEUG", [
+            "Feuerlöscher (6 Kilogramm / Plombierung / Kontroll-Plakette Prüfung)",
+            "Keil (Zustand)",
+            "Pannendreieck (Zustand)",
+            "Notleuchte (Batterien und Funktion)",
+            "Warnwesten (Zustand)",
+            "Apotheke (Verfalldatum kontrollieren)",
+            "Lampenset / Ersatzsicherungen (Kontrolle)",
+            "Reserverad (Kontrolle Luft und Zustand)",
+            "Bordwerkzeug (alle Werkzeuge vorhanden / Wagenheber / Radmutterschlüssel / Kantholz)",
+        ])
+        items += subsection("AUSWEISE UND PAPIERE", "AUSWEISE UND PAPIERE", [
+            "Führerausweis",
+            "Fahrzeugausweis",
+            "Fahrerkarte",
+            "Fähigkeitsausweis",
+            "Abgastest (2 Jahre)",
+            "Prüfbericht Tachograph (2 Jahre)",
+            "Prüfbericht Geschwindigkeitsbegrenzer (2 Jahre)",
+            "Eventuell Lizenz / Grüne Versicherungskarte / Lieferpapiere / Zollformalitäten",
+        ])
+        items += subsection("BREMSTEST", "BREMSTEST", [
+            "Kontrolle Bremskreise (Luft bis max. ergänzen)",
+            "Kontrolle Bremswirkung (mit LW anfahren und zuerst dosiert bremsen, dann Vollbremsung)",
         ])
         return items
     }
@@ -440,6 +494,11 @@ enum ChecklistTemplates {
                 "ABMESSUNGEN UND GEWICHT",
                 "ROUTEN- & TRANSPORTPLANUNG",
                 "WINTERBETRIEB",
+                "FAHRTSCHREIBER",
+                "RUNDGANG UM DEN LASTWAGEN",
+                "SICHERHEITSAUSRÜSTUNG UND BORDWERKZEUG",
+                "AUSWEISE UND PAPIERE",
+                "BREMSTEST",
             ]
         case .car, .van:
             return [

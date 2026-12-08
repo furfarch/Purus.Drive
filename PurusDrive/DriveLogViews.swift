@@ -26,6 +26,19 @@ struct DriveLogEditorView: View {
         return allChecklists.filter { $0.vehicleType == vehicleType }
     }
 
+    private func createChecklist(antrittskontrolle: Bool) {
+        guard let vehicle = log.vehicle else { return }
+        let new = Checklist(vehicleType: vehicle.type,
+                            title: ChecklistTitle.make(for: vehicle.type, date: .now, antrittskontrolle: antrittskontrolle),
+                            items: antrittskontrolle ? ChecklistTemplates.antrittskontrolleItems() : ChecklistTemplates.items(for: vehicle.type),
+                            lastEdited: .now,
+                            vehicle: vehicle)
+        context.insert(new)
+        try? context.save()
+        log.checklist = new
+        createdChecklistToEdit = new
+    }
+
     var body: some View {
         // after Delete the object is gone while the screen is still dismissing; reading it would crash
         if log.modelContext == nil { Color.clear } else { content }
@@ -72,21 +85,21 @@ struct DriveLogEditorView: View {
                     }
                 }
 
-                Button {
-                    guard let vehicle = log.vehicle else { return }
-                    let new = Checklist(vehicleType: vehicle.type,
-                                        title: ChecklistTitle.make(for: vehicle.type, date: .now),
-                                        items: ChecklistTemplates.items(for: vehicle.type),
-                                        lastEdited: .now,
-                                        vehicle: vehicle)
-                    context.insert(new)
-                    try? context.save()
-                    log.checklist = new
-                    createdChecklistToEdit = new
-                } label: {
-                    Label("Create Checklist", systemImage: "plus")
+                if log.vehicle?.type == .truck {
+                    Menu {
+                        Button("Checklist") { createChecklist(antrittskontrolle: false) }
+                        Button("Antrittskontrolle") { createChecklist(antrittskontrolle: true) }
+                    } label: {
+                        Label("Create Checklist", systemImage: "plus")
+                    }
+                } else {
+                    Button {
+                        createChecklist(antrittskontrolle: false)
+                    } label: {
+                        Label("Create Checklist", systemImage: "plus")
+                    }
+                    .disabled(log.vehicle == nil)
                 }
-                .disabled(log.vehicle == nil)
 
                 if let cl = log.checklist {
                     Button {

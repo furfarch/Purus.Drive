@@ -514,30 +514,44 @@ struct VehicleFormView: View {
                     }
                 }
 
-                Button {
-                    guard let vehicle else { return }
-                    // Create checklist immediately from template and open editor.
-                    let title = ChecklistTitle.make(for: vehicle.type, date: .now)
-                    let items = ChecklistTemplates.items(for: vehicle.type)
-                    let new = Checklist(vehicleType: vehicle.type,
-                                        title: title,
-                                        items: items,
-                                        lastEdited: .now,
-                                        vehicle: vehicle)
-
-                    modelContext.insert(new)
-                    do { try modelContext.save() } catch { print("ERROR: failed saving new checklist: \(error)") }
-                    Task { await CloudKitSyncService.shared.pushAllToCloud() }
-                    NotificationCenter.default.post(name: Notification.Name("RequestFullSyncNotification"), object: nil)
-                    newChecklistToEdit = new
-                } label: {
-                    Label("Add Checklist", systemImage: "plus")
+                if vehicle?.type == .truck {
+                    Menu {
+                        Button("Checklist") { addChecklist(antrittskontrolle: false) }
+                        Button("Antrittskontrolle") { addChecklist(antrittskontrolle: true) }
+                    } label: {
+                        Label("Add Checklist", systemImage: "plus")
+                    }
+                } else {
+                    Button {
+                        addChecklist(antrittskontrolle: false)
+                    } label: {
+                        Label("Add Checklist", systemImage: "plus")
+                    }
                 }
               }
             }
         } else {
             EmptyView()
         }
+    }
+
+
+    private func addChecklist(antrittskontrolle: Bool) {
+        guard let vehicle else { return }
+        // Create checklist immediately from template and open editor.
+        let title = ChecklistTitle.make(for: vehicle.type, date: .now, antrittskontrolle: antrittskontrolle)
+        let items = antrittskontrolle ? ChecklistTemplates.antrittskontrolleItems() : ChecklistTemplates.items(for: vehicle.type)
+        let new = Checklist(vehicleType: vehicle.type,
+                            title: title,
+                            items: items,
+                            lastEdited: .now,
+                            vehicle: vehicle)
+
+        modelContext.insert(new)
+        do { try modelContext.save() } catch { print("ERROR: failed saving new checklist: \(error)") }
+        Task { await CloudKitSyncService.shared.pushAllToCloud() }
+        NotificationCenter.default.post(name: Notification.Name("RequestFullSyncNotification"), object: nil)
+        newChecklistToEdit = new
     }
 
     var body: some View {
